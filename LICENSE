@@ -1,0 +1,14 @@
+LICENSE: NOT YET CHOSEN — placeholder.
+
+Copyright (c) 2026 Viorel Badescu / Optimal Corporation. All rights reserved.
+No permission is granted to use, copy, modify or distribute this software
+until Viorel Badescu selects a license.
+
+Options to consider (decision for Viorel, ideally with a patent attorney):
+- Proprietary / All rights reserved (fits the royalty-licensing model; private repo)
+- Apache-2.0 (permissive, includes an explicit patent grant — would license any related patents to users)
+- MIT (permissive, no explicit patent clause)
+- AGPL-3.0 / GPL-3.0 (copyleft; dual-license with a commercial license)
+- Business Source License 1.1 (source-available, converts to open later)
+
+Optimal Signature System — created by Viorel Badescu

@@ -1,0 +1,13 @@
+[project]
+name = "optimal-signature"
+version = "0.1.0"
+description = "Optimal Signature System — biometric identity + intent gesture signing"
+requires-python = ">=3.9"
+dependencies = ["cryptography>=42"]
+[project.optional-dependencies]
+camera = ["mediapipe", "opencv-python"]
+test = ["pytest"]
+[project.scripts]
+optimal-signature = "optimal_signature.cli:main"
+[tool.pytest.ini_options]
+pythonpath = ["."]

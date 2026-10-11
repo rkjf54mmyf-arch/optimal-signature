@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+build/
+cmake-build-*/
+*.task
+*.json.out
+rec*.json
+.DS_Store
