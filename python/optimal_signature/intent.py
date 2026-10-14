@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
 """Intent record creation & verification (Ed25519).
 Canonical form: JSON, all values strings, keys sorted, separators (',',':'), UTF-8.
 The same canonicalization is implemented in cpp/ for interoperability."""

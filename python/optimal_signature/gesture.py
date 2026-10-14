@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
 """Intent-gesture detection. Real mode uses MediaPipe Face Landmarker blendshapes
 via OpenCV camera frames; mock mode needs no camera. No raw frames or biometric
 templates are ever stored or returned — only the detected gesture label + score."""

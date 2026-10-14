@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
 // Optimal Signature core: canonicalization, SHA-256, Ed25519 (libsodium).
 #pragma once
 #include <map>
@@ -5,7 +6,7 @@
 #include <vector>
 namespace optsig {
 // Single source of truth for the watermark (keep in sync with python/optimal_signature/watermark.py).
-inline const char* WATERMARK = "Optimal Signature System \xE2\x80\x94 created by Viorel Badescu";
+inline const char* WATERMARK = "Optimal Signature System \xE2\x80\x94 created by Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com \xE2\x80\x94 2026-10-11";
 using Fields = std::map<std::string, std::string>;
 bool init();
 // Same canonical form as Python: {"k":"v",...} sorted keys, JSON string escaping.

@@ -56,3 +56,7 @@ Every output carries: `Optimal Signature System — created by Viorel Badescu`, 
 
 ---
 *Optimal Signature System — created by Viorel Badescu*
+
+## Ownership
+
+Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved. See NOTICE, COPYRIGHT and LICENSE.

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -9,3 +10,15 @@ cmake-build-*/
 *.json.out
 rec*.json
 .DS_Store
+venv/
+env/
+*.so
+*.o
+*.a
+*.dylib
+*.dll
+*.exe
+.env
+*.pem
+*.key
+dist/

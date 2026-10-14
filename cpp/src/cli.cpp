@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
 // optsig-cli: demo sign/verify of an intent record (mock gesture).
 #include "optsig.hpp"
 #include <ctime>

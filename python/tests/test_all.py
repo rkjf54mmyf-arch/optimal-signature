@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
 import json
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from optimal_signature import WATERMARK
@@ -7,7 +8,7 @@ from optimal_signature.cli import main
 
 
 def test_watermark():
-    assert WATERMARK == "Optimal Signature System — created by Viorel Badescu"
+    assert WATERMARK == "Optimal Signature System — created by Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com — 2026-10-11"
 
 def test_mock_gestures():
     assert MockDetector().detect("wink_left").detected

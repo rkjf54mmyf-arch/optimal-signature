@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
 cmake_minimum_required(VERSION 3.14)
 project(optimal_signature CXX)
 set(CMAKE_CXX_STANDARD 17)
