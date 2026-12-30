@@ -1,0 +1,375 @@
+<!-- Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimal Signature</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#161616;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:auto;padding:20px}
+header.mark,footer{font-size:13px;color:#333;overflow-wrap:anywhere;padding:10px 0}
+h1{margin:8px 0 4px;font-size:32px}h2{margin:0 0 12px;font-size:22px}
+section,.bar{background:white;border:1px solid #d8dbe0;border-radius:10px;padding:22px;margin:16px 0}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;border:1px solid #aaa;background:#fff;color:#111;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.primary{background:#153d70;border-color:#153d70;color:white}
+button:disabled{opacity:.5;cursor:default}
+button[aria-selected=true]{background:#e6eef8;border-color:#153d70;font-weight:600}
+label{display:block;margin:14px 0 5px;font-weight:600}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;font:inherit;padding:9px;border:1px solid #aaa;border-radius:6px;background:#fff;color:#111}
+input[type=file]{width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.check{display:flex;align-items:flex-start;gap:8px;font-weight:400}.check input{width:auto;margin-top:5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.note{color:#333}.small{font-size:14px}
+pre,code{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 ui-monospace,SFMono-Regular,monospace}
+.result{margin-top:16px;padding:14px;border:1px solid #bbb;border-radius:6px;background:#fafafa}
+.result.good{border-color:#26723b;background:#f0f8f1}.result.bad{border-color:#a32626;background:#fff3f2}
+#message:empty{display:none}
+[hidden]{display:none!important}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px}
+.item{border-top:1px solid #ddd;padding:12px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;overflow-wrap:anywhere}
+@media(max-width:600px){.row{grid-template-columns:1fr}main{padding:12px}section{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header class="mark">__WATERMARK__</header>
+<h1>Optimal Signature</h1>
+<p class="note">Sign files and check signatures on this computer. Your documents are not uploaded to an online service.</p>
+<div id="message" class="result bad" role="alert"></div>
+
+<section id="access">
+<h2 id="access-title">Unlock</h2>
+<p id="access-note"></p>
+<label for="password">Passphrase</label>
+<input id="password" type="password" autocomplete="current-password">
+<div id="repeat-wrap"><label for="password2">Repeat passphrase</label><input id="password2" type="password" autocomplete="new-password"></div>
+<div class="actions"><button id="unlock" class="primary">Unlock</button><button id="verify-locked">Verify a signature without unlocking</button></div>
+</section>
+
+<div id="unlocked" hidden>
+<div class="bar"><div><strong>Unlocked</strong><div class="small">Key fingerprint: <code id="fingerprint"></code></div></div><button id="lock">Lock</button></div>
+<div class="actions"><button id="public-download">Download public key</button><button id="public-copy">Copy public key</button></div>
+</div>
+
+<nav id="tabs" aria-label="App sections" style="margin-top:18px">
+<button data-tab="sign">Sign</button><button data-tab="verify">Verify</button><button data-tab="history">History</button><button data-tab="settings">Passkey and camera</button>
+</nav>
+
+<section id="sign" class="panel" hidden>
+<h2>Sign a file</h2>
+<label for="sign-file">File</label><input id="sign-file" type="file">
+<div class="row">
+<div><label for="sign-purpose">Purpose</label><select id="sign-purpose"><option value="contract">Contract / document</option><option value="login">Login challenge</option><option value="blockchain">Blockchain transaction data (off-chain record)</option></select></div>
+<div><label for="sign-mode">Confirmation</label><select id="sign-mode"><option value="manual">Manual confirmation</option><option value="camera">Camera gesture</option><option value="demo">Demo (simulated gesture)</option></select></div>
+</div>
+<div id="gesture-wrap" hidden><label for="sign-gesture">Gesture</label><select id="sign-gesture"><option value="random">Random gesture</option></select></div>
+<label for="sign-challenge">Verifier challenge (optional)</label>
+<input id="sign-challenge" type="text" placeholder="Paste a challenge if the recipient gave you one" autocomplete="off">
+<div class="actions"><button class="primary" id="start-sign">Start signing</button></div>
+<div id="pending" class="result" hidden>
+<p id="pending-text"></p>
+<p class="small">Document SHA-256: <code id="pending-hash"></code></p>
+<label id="manual-wrap" class="check"><input type="checkbox" id="manual-check">I have checked this file and intend to sign it.</label>
+<div class="actions"><button class="primary" id="confirm-sign">Confirm and sign</button><button id="passkey-sign" hidden>Authenticate with passkey and sign</button><button id="cancel-sign">Cancel</button></div>
+</div>
+<div id="signed" class="result good" hidden></div>
+</section>
+
+<section id="verify" class="panel" hidden>
+<h2>Verify a signature</h2>
+<label for="verify-file">Original file</label><input id="verify-file" type="file">
+<label for="verify-record">Signature record (.json)</label><input id="verify-record" type="file" accept=".json,application/json">
+<label for="trusted-key">Trusted signer public key</label><input id="trusted-key" type="text" autocomplete="off" placeholder="Paste the public key you received from the signer">
+<label for="trusted-file" class="small">Or load a public-key file</label><input id="trusted-file" type="file" accept=".pub,.txt">
+<p class="small note">Compare the public key with the signer through a separate trusted channel. Without a trusted key, verification only checks that the record and file match each other.</p>
+<div class="row">
+<div><label for="verify-purpose">Required purpose</label><select id="verify-purpose"><option value="">Any purpose</option><option value="contract">Contract / document</option><option value="login">Login challenge</option><option value="blockchain">Blockchain transaction data</option></select></div>
+<div><label for="verify-age">Maximum age in seconds (optional)</label><input id="verify-age" type="number" min="0" step="1"></div>
+</div>
+<label class="check"><input id="consume" type="checkbox">Require a single-use challenge issued on this computer</label>
+<label class="check"><input id="allow-demo" type="checkbox">Allow demo records (simulated gestures)</label>
+<div class="actions"><button class="primary" id="verify-button">Verify</button></div>
+<div id="verification" hidden></div>
+<hr style="margin:24px 0;border:0;border-top:1px solid #ddd">
+<h2>Ask someone to sign once</h2>
+<p class="small note">Create a single-use challenge for the file and purpose selected above. Send the challenge to the signer. When they return the signature, verify it with “Require a single-use challenge” selected. The challenge expires after 10 minutes.</p>
+<button id="issue">Create challenge</button>
+<div id="issued" hidden class="result"></div>
+</section>
+
+<section id="history" class="panel" hidden>
+<h2>Signing history</h2>
+<p class="small note">This computer stores the signature record and file name, not the contents of the signed file. The latest 50 records are shown.</p>
+<div id="history-list"></div>
+<div class="actions"><button id="clear-history">Delete saved history</button></div>
+</section>
+
+<section id="settings" class="panel" hidden>
+<h2>Passkey</h2>
+<p>You can require a device passkey (fingerprint, face, or device PIN) for every signature made in this web app. The operating system handles the authentication.</p>
+<p id="passkey-status"></p>
+<div class="actions"><button id="enroll" class="primary">Add passkey</button><button id="remove-passkey">Remove passkey</button></div>
+<hr style="margin:24px 0;border:0;border-top:1px solid #ddd">
+<h2>Camera</h2>
+<p>Camera signing uses the camera attached to the computer running this app. It requires the optional camera installation described in the README. Frames are processed in memory and are not saved.</p>
+<p id="model-status"></p>
+<button id="download-model">Download camera model (3.8 MB)</button>
+</section>
+
+<footer><p>Optimal Signature is created and solely owned by Viorel Badescu, an individual. Sold as-is.</p>__WATERMARK__</footer>
+</main>
+<script nonce="__NONCE__">
+"use strict";
+const $ = id => document.getElementById(id);
+let state = null, pending = null, busy = false;
+const fragment = location.hash.slice(1);
+if (fragment) {
+  sessionStorage.setItem("optimal-signature-token", fragment);
+  history.replaceState(null, "", location.pathname);
+}
+const token = sessionStorage.getItem("optimal-signature-token") || "";
+
+function show(el, visible=true){el.hidden=!visible;}
+function message(text){ $("message").textContent=text || ""; }
+function el(tag, text, cls){const e=document.createElement(tag); if(text!==undefined)e.textContent=text; if(cls)e.className=cls; return e;}
+
+async function api(route, body={}){
+  const response=await fetch("/api/"+route,{method:"POST",headers:{"Content-Type":"application/json","X-Optimal-Token":token},body:JSON.stringify(body)});
+  let data;
+  try{data=await response.json();}catch(e){throw new Error("The app returned an unreadable response.");}
+  if(!response.ok)throw new Error(data.error || "Request failed");
+  return data;
+}
+function action(id, fn){
+ $(id).addEventListener("click",async()=>{
+   if(busy)return;
+   busy=true;message("");
+   const controls=[...document.querySelectorAll("button")];
+   controls.forEach(b=>b.disabled=true);
+   try{await fn();}
+   catch(e){
+     message(e.message || String(e));
+     try{const s=await api("status"); if(state && state.unlocked && !s.unlocked){state=s;render();}}catch(_){}
+   }finally{busy=false;controls.forEach(b=>b.disabled=false);}
+ });
+}
+function bytes64(buffer){
+ const bytes=new Uint8Array(buffer);let s="";
+ for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));
+ return btoa(s);
+}
+function url64(buffer){return bytes64(buffer).split("+").join("-").split("/").join("_").split("=").join("");}
+function unurl64(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+async function file64(id){
+ const f=$(id).files[0];if(!f)throw new Error("Choose a file first.");
+ if(f.size>25*1024*1024)throw new Error("File is too large (limit 25 MiB).");
+ return bytes64(await f.arrayBuffer());
+}
+function download(name,text,type="application/json"){
+ const url=URL.createObjectURL(new Blob([text],{type}));
+ const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function label(g){return (g||"").replace(/_/g," ");}
+function when(t){return new Date(Number(t)*1000).toLocaleString();}
+
+function tab(name){
+ if(name!=="verify" && !(state&&state.unlocked))name=null;
+ document.querySelectorAll(".panel").forEach(p=>show(p,p.id===name));
+ document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));
+}
+function render(){
+ const open=!!state.unlocked;
+ show($("access"),!open);show($("unlocked"),open);show($("tabs"),open);
+ show($("repeat-wrap"),!state.key_exists);
+ $("access-title").textContent=state.key_exists?"Unlock your signing key":"Create your signing key";
+ $("access-note").textContent=state.key_exists?"Enter the passphrase for your encrypted signing key.":"Use a passphrase of at least 10 characters. Keep a backup of your key; a forgotten passphrase cannot be recovered.";
+ $("unlock").textContent=state.key_exists?"Unlock":"Create key";
+ if(open){
+   $("fingerprint").textContent=state.fingerprint;
+   if($("sign-gesture").options.length===1){
+     for(const g of state.gestures){const o=el("option",label(g));o.value=g;$("sign-gesture").appendChild(o);}
+   }
+   $("passkey-status").textContent=state.passkey?"A passkey is required for web signing.":"No passkey is enrolled.";
+   show($("enroll"),!state.passkey);show($("remove-passkey"),!!state.passkey);
+   $("model-status").textContent=state.model_available?"Camera model is downloaded.":"Camera model is not downloaded.";
+ }else{pending=null;show($("pending"),false);show($("signed"),false);$("signed").replaceChildren();$("history-list").replaceChildren();}
+}
+async function refresh(){state=await api("status");render();}
+async function loadHistory(){
+ const data=await api("history");const list=$("history-list");list.replaceChildren();
+ if(!data.records.length){list.appendChild(el("p","No signed records yet."));return;}
+ for(const item of data.records){
+   const row=el("div",undefined,"item");
+   row.appendChild(el("div",item.name+" — "+when(item.record.timestamp)+" — "+item.record.confirmation));
+   const b=el("button","Download record");
+   b.addEventListener("click",()=>download(item.name+".sig.json",JSON.stringify(item.record,null,2)+String.fromCharCode(10)));
+   row.appendChild(b);list.appendChild(row);
+ }
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{
+ if(busy)return;message("");
+ try{
+   await refresh();
+   if(!state.unlocked){tab(null);return;}
+   tab(b.dataset.tab);
+   if(b.dataset.tab==="history")await loadHistory();
+ }catch(e){message(e.message);}
+}));
+
+action("unlock",async()=>{
+ const pw=$("password").value;
+ try{
+   if(!state.key_exists){
+     if(pw!==$("password2").value)throw new Error("Passphrases do not match.");
+     await api("create-key",{passphrase:pw});
+   }else await api("unlock",{passphrase:pw});
+ }finally{$("password").value="";$("password2").value="";await refresh();}
+ if(!$("trusted-key").value)$("trusted-key").value=state.public_key;
+ tab("sign");
+});
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click();});
+action("verify-locked",async()=>tab("verify"));
+action("lock",async()=>{await api("lock");$("trusted-key").value="";await refresh();tab(null);});
+action("public-download",async()=>download("optimal-signature.pub",state.public_key+String.fromCharCode(10),"text/plain"));
+action("public-copy",async()=>{await navigator.clipboard.writeText(state.public_key);});
+
+$("sign-mode").addEventListener("change",()=>show($("gesture-wrap"),$("sign-mode").value!=="manual"));
+
+async function getAssertion(challenge,credential,rp){
+ if(!window.isSecureContext || !navigator.credentials)throw new Error("Passkeys require a supported browser at localhost.");
+ const c=await navigator.credentials.get({publicKey:{
+   challenge:unurl64(challenge),rpId:rp,userVerification:"required",timeout:60000,
+   allowCredentials:[{type:"public-key",id:unurl64(credential)}]
+ }});
+ return {credential_id:url64(c.rawId),client_data:url64(c.response.clientDataJSON),
+   authenticator_data:url64(c.response.authenticatorData),signature:url64(c.response.signature)};
+}
+async function finish(assertion){
+ const id=pending.id;
+ try{
+   const result=await api("sign",assertion?{id,assertion}:{id});
+   const box=$("signed");box.replaceChildren();
+   box.appendChild(el("strong",result.record.confirmation==="demo"?"Demo record created":"File signed"));
+   box.appendChild(el("p",result.name+" — "+when(result.record.timestamp)+" — confirmation: "+result.record.confirmation+(assertion?" and passkey":"")));
+   const b=el("button","Download signature record","primary");
+   b.addEventListener("click",()=>download(result.name+".sig.json",JSON.stringify(result.record,null,2)+String.fromCharCode(10)));
+   box.appendChild(b);show(box);
+ }finally{pending=null;show($("pending"),false);}
+}
+action("start-sign",async()=>{
+ if(pending){await api("cancel",{id:pending.id}).catch(()=>{});pending=null;show($("pending"),false);}
+ show($("signed"),false);
+ const documentData=await file64("sign-file");
+ const name=$("sign-file").files[0].name;
+ pending=await api("prepare",{document:documentData,name,purpose:$("sign-purpose").value,
+   confirmation:$("sign-mode").value,gesture:$("sign-gesture").value,challenge:$("sign-challenge").value.trim()});
+ $("pending-hash").textContent=pending.document_sha256;
+ let text="Ready to sign "+name+" ("+pending.purpose+"). ";
+ if(pending.confirmation==="camera")text+="When you continue, perform this gesture to the camera within 10 seconds: "+label(pending.gesture)+".";
+ else if(pending.confirmation==="demo")text+="This demo simulates the gesture: "+label(pending.gesture)+".";
+ else text+="Confirm manually below.";
+ $("pending-text").textContent=text+" This request expires after 2 minutes.";
+ $("manual-check").checked=false;
+ show($("manual-wrap"),pending.confirmation==="manual");
+ show($("confirm-sign"));show($("passkey-sign"),false);show($("pending"));
+});
+action("confirm-sign",async()=>{
+ if(!pending)return;
+ try{
+   const c=await api("confirm",{id:pending.id,confirm:$("manual-check").checked});
+   pending.confirmationData=c;
+   if(c.passkey_challenge){show($("confirm-sign"),false);show($("passkey-sign"));}
+   else await finish(null);
+ }catch(e){pending=null;show($("pending"),false);throw e;}
+});
+action("passkey-sign",async()=>{
+ if(!pending)return;
+ const c=pending.confirmationData;
+ try{
+   const assertion=await getAssertion(c.passkey_challenge,c.credential_id,c.rp_id);
+   await finish(assertion);
+ }catch(e){
+   const id=pending&&pending.id;pending=null;show($("pending"),false);
+   if(id)await api("cancel",{id}).catch(()=>{});
+   throw e;
+ }
+});
+action("cancel-sign",async()=>{
+ const id=pending&&pending.id;pending=null;show($("pending"),false);
+ if(id)await api("cancel",{id});
+});
+
+$("trusted-file").addEventListener("change",async()=>{
+ try{
+   const f=$("trusted-file").files[0];if(!f)return;
+   if(f.size>4096)throw new Error("Public-key file is too large.");
+   $("trusted-key").value=(await f.text()).trim();
+ }catch(e){message(e.message);}
+});
+action("verify-button",async()=>{
+ show($("verification"),false);
+ const f=$("verify-record").files[0];if(!f)throw new Error("Choose a signature record.");
+ if(f.size>128*1024)throw new Error("Signature record is too large.");
+ const age=$("verify-age").value;
+ const r=await api("verify",{document:await file64("verify-file"),record:await f.text(),
+   trusted_key:$("trusted-key").value.trim(),purpose:$("verify-purpose").value,
+   max_age:age===""?null:Number(age),consume_challenge:$("consume").checked,allow_demo:$("allow-demo").checked});
+ const box=$("verification");box.replaceChildren();
+ box.className="result "+(r.valid&&r.signer_checked&&r.confirmation!=="demo"&&r.confirmation!=="legacy"?"good":"bad");
+ if(!r.valid)box.appendChild(el("strong","Invalid: "+r.reason));
+ else{
+   box.appendChild(el("strong",r.signer_checked?"Valid signature from the trusted signer":"Signature matches the file; signer identity was not checked"));
+   box.appendChild(el("p","Signer fingerprint: "+r.fingerprint));
+   box.appendChild(el("p","Signed: "+when(r.timestamp)+" | Purpose: "+r.purpose+" | Confirmation: "+r.confirmation+(r.gesture!=="manual"?" ("+label(r.gesture)+")":"")+" | Passkey: "+(r.passkey?"verified":"none")));
+   if(r.confirmation==="demo")box.appendChild(el("p","Demo record: the gesture was simulated."));
+   if(r.confirmation==="legacy")box.appendChild(el("p","Legacy record: it does not state how signing was confirmed."));
+   box.appendChild(el("p",r.challenge_consumed?"Single-use challenge accepted and consumed.":"The signature was checked for integrity, not for single use."));
+ }
+ show(box);
+});
+action("issue",async()=>{
+ const r=await api("challenge",{document:await file64("verify-file"),purpose:$("verify-purpose").value||"contract"});
+ $("issued").textContent="Challenge: "+r.challenge+" | Purpose: "+r.purpose+" | Expires: "+when(r.expires);
+ show($("issued"));
+});
+action("clear-history",async()=>{
+ if(window.confirm("Delete all saved signing history? Separately downloaded signature files will remain.")){
+   await api("history/clear");await loadHistory();
+ }
+});
+action("enroll",async()=>{
+ if(!window.isSecureContext||!navigator.credentials)throw new Error("Passkeys require a supported browser at localhost.");
+ const r=await api("passkey/register-start");
+ const c=await navigator.credentials.create({publicKey:{
+   challenge:unurl64(r.challenge),rp:{name:"Optimal Signature",id:r.rp_id},
+   user:{id:unurl64(r.user_id),name:"Optimal Signature",displayName:"Optimal Signature"},
+   pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257},{type:"public-key",alg:-8}],
+   authenticatorSelection:{userVerification:"required",residentKey:"preferred"},
+   attestation:"none",timeout:60000
+ }});
+ if(!c.response.getPublicKey || !c.response.getAuthenticatorData)throw new Error("This browser does not support the required passkey features. Update your browser.");
+ const pk=c.response.getPublicKey();if(!pk)throw new Error("The browser did not return a passkey public key.");
+ await api("passkey/register",{credential_id:url64(c.rawId),client_data:url64(c.response.clientDataJSON),
+   authenticator_data:url64(c.response.getAuthenticatorData()),credential_public_key:url64(pk),
+   alg:c.response.getPublicKeyAlgorithm()});
+ pending=null;show($("pending"),false);await refresh();
+});
+action("remove-passkey",async()=>{
+ const r=await api("passkey/remove-start");
+ const a=await getAssertion(r.challenge,r.credential_id,r.rp_id);
+ await api("passkey/remove",a);
+ pending=null;show($("pending"),false);await refresh();
+});
+action("download-model",async()=>{await api("download-model");await refresh();});
+
+refresh().then(()=>tab(state.unlocked?"sign":null)).catch(e=>message(
+ token?e.message:"Open the full address printed in the terminal when you started Optimal Signature."
+));
+</script>
+</body>
+</html>

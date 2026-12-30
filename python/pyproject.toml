@@ -1,14 +1,31 @@
 # Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "optimal-signature"
-version = "0.1.0"
-description = "Optimal Signature System — biometric identity + intent gesture signing"
-requires-python = ">=3.9"
+version = "1.0.0"
+description = "Sign and verify files locally with encrypted Ed25519 keys, optional camera gestures, and passkeys"
+requires-python = ">=3.10"
+authors = [{name = "Viorel Badescu", email = "viorelbadescu@icloud.com"}]
+license = "LicenseRef-Proprietary"
 dependencies = ["cryptography>=42"]
+
 [project.optional-dependencies]
-camera = ["mediapipe", "opencv-python"]
-test = ["pytest"]
+camera = ["mediapipe>=0.10.14", "opencv-contrib-python>=4.8"]
+test = ["pytest>=7"]
+
 [project.scripts]
 optimal-signature = "optimal_signature.cli:main"
+
+[tool.setuptools]
+packages = ["optimal_signature"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+optimal_signature = ["webui.html", "LICENSE.txt", "README.md"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
+testpaths = ["tests"]

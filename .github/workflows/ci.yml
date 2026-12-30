@@ -1,15 +1,22 @@
 # Copyright (c) 2026 Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com. Created 2026-10-11. All rights reserved.
 name: CI
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   python:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -e "python[test]"
-      - run: cd python && pytest -q
+      - run: python -m pip install -e "python[test]" build
+      - run: python -m pytest -q python
+      - run: python -m build python --outdir dist
+      - run: optimal-signature demo
   cpp:
     runs-on: ubuntu-latest
     strategy:
@@ -18,3 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libsodium-dev cmake clang
       - run: cmake -S cpp -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} && cmake --build build && ctest --test-dir build --output-on-failure
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install -e "python[test]"
+      - run: python -m pytest -q python

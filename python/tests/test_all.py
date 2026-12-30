@@ -31,11 +31,17 @@ def test_sign_verify_and_tamper():
 def test_canonical_sorted():
     assert canonicalize({"b": "1", "a": "2"}) == b'{"a":"2","b":"1"}'
 
-def test_cli(tmp_path, capsys):
+def test_cli(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("OPTIMAL_SIGNATURE_HOME", str(tmp_path / "data"))
     d = tmp_path / "doc.txt"; d.write_text("hello")
     o = tmp_path / "rec.json"
-    assert main(["sign", str(d), "--out", str(o)]) == 0
-    assert json.loads(o.read_text())["watermark"] == WATERMARK
-    assert main(["verify", str(o), "--document", str(d)]) == 0
-    assert main(["sign", str(d), "--fail-gesture"]) == 2
-    assert WATERMARK in capsys.readouterr().out
+    assert main(["sign", str(d), "--demo", "--out", str(o)]) == 0
+    rec = json.loads(o.read_text())
+    assert rec["watermark"] == WATERMARK
+    assert rec["confirmation"] == "demo"
+    assert main(["verify", str(o), "--document", str(d), "--any-signer", "--allow-demo"]) == 0
+    assert main(["verify", str(o), "--document", str(d), "--any-signer"]) == 1
+    assert main(["sign", str(d), "--fail-gesture", "--out", str(tmp_path / "none.json")]) == 2
+    assert not (tmp_path / "none.json").exists()
+    captured = capsys.readouterr()
+    assert WATERMARK in captured.out + captured.err

@@ -1,3 +1,5 @@
+Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com — Created 2026-10-11
+
 # Research notes (Oct 2026)
 - **WebAuthn / passkeys:** The authenticator verifies the user locally (biometric/PIN) and returns a public-key signature over the site's challenge; biometric data never leaves the device. W3C WebAuthn Level 3 — https://www.w3.org/TR/webauthn-3/ ; FIDO passkeys — https://fidoalliance.org/passkeys/
 - **Facial actions / liveness:** MediaPipe Face Landmarker outputs 52 blendshape scores (eyeBlinkLeft/Right, noseSneerLeft/Right, jawOpen, mouthSmile...) — https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker . Gesture detection ≠ anti-spoof liveness; see ISO/IEC 30107-3 (presentation attack detection).
@@ -5,5 +7,4 @@
 - **Blockchain:** Ethereum signs with secp256k1 ECDSA; EIP-712 defines hashing of typed structured data for human-readable signing — https://eips.ethereum.org/EIPS/eip-712
 - **Privacy:** Illinois BIPA (740 ILCS 14) and GDPR Art. 9 treat biometric data as sensitive — design to never store raw biometrics or face frames.
 
----
-*Optimal Signature System — created by Viorel Badescu*
+Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com — Created 2026-10-11
