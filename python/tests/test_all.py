@@ -36,7 +36,7 @@ def test_cli(tmp_path, capsys, monkeypatch):
     d = tmp_path / "doc.txt"; d.write_text("hello")
     o = tmp_path / "rec.json"
     assert main(["sign", str(d), "--demo", "--out", str(o)]) == 0
-    rec = json.loads(o.read_text())
+    rec = json.loads(o.read_text(encoding="utf-8"))
     assert rec["watermark"] == WATERMARK
     assert rec["confirmation"] == "demo"
     assert main(["verify", str(o), "--document", str(d), "--any-signer", "--allow-demo"]) == 0
