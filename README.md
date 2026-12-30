@@ -60,6 +60,17 @@ chmod +x optimal-signature-1.0.0-linux-x86_64
 
 This executable bundles Python and the signing dependencies. It is for 64-bit x86 Linux and does not include optional camera support. It is not code-signed.
 
+### Offline installation on Linux
+
+Unzip \`optimal-signature-1.0.0-offline-linux-x86_64.zip\`, enter the extracted folder, create and activate a virtual environment as shown above, then run:
+
+\`\`\`bash
+python -m pip install --no-index --find-links . optimal_signature-1.0.0-py3-none-any.whl
+optimal-signature serve --open
+\`\`\`
+
+This bundle is for Python 3.13 on 64-bit x86 Linux. It includes the signing dependencies, but not the optional camera dependencies.
+
 ## Use the web app
 
 1. Run \`optimal-signature\` or \`optimal-signature serve --open\`. If the browser does not open, copy the full address printed in the terminal, including the part after \`#\`.
@@ -198,7 +209,7 @@ The C++ program creates demo records and verifies records from both implementati
 ./build/optsig-cli contract.pdf smile > demo.sig.json
 ./build/optsig-cli --verify contract.sig.json contract.pdf PUBLIC_KEY
 \`\`\`
-Use the Python app for full verification, including passkey assertions and single-use challenges.
+The Linux C++ download requires the libsodium 23 runtime library. Use the Python app for full verification, including passkey assertions and single-use challenges.
 
 Build release files from a committed checkout:
 \`\`\`bash
