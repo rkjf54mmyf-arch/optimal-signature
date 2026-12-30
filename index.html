@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<!-- Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com — Created 2026-12-30 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Optimal Signature — Browser Demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#161616;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:auto;padding:18px 20px}
+header.mark,footer{font-size:13px;color:#333;overflow-wrap:anywhere;padding:8px 0}
+h1{font-size:32px;line-height:1.2;margin:12px 0 6px}
+h2{font-size:21px;margin:0 0 12px}
+p{margin:8px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+section{background:white;border:1px solid #d8dbe0;border-radius:10px;padding:20px;margin:12px 0;min-width:0}
+label{display:block;font-weight:600;margin:14px 0 5px}
+textarea,input,select{width:100%;font:inherit;padding:9px;border:1px solid #aaa;border-radius:6px;background:white;color:#161616}
+textarea{min-height:145px;resize:vertical}
+button{font:inherit;border:1px solid #999;background:#fff;color:#161616;border-radius:6px;padding:9px 14px;cursor:pointer}
+button.primary{background:#153d70;border-color:#153d70;color:white}
+button:disabled{opacity:.5;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.result{margin-top:14px;padding:13px;border:1px solid #bbb;border-radius:6px;background:#fafafa;overflow-wrap:anywhere}
+.result.good{border-color:#26723b;background:#f0f8f1}
+.result.bad{border-color:#a32626;background:#fff3f2}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,SFMono-Regular,monospace;background:#f6f7f9;padding:10px;border-radius:6px;max-height:300px;overflow:auto}
+.small{font-size:14px;color:#333}
+.full{margin-top:0}
+[hidden]{display:none!important}
+@media(max-width:760px){.grid{grid-template-columns:1fr;gap:0}main{padding:12px}section{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header class="mark">Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com — Created 2026-12-30</header>
+<h1>Optimal Signature — Browser Demo</h1>
+<p>This is a browser demo of Optimal Signature. Everything runs in your browser. Your text and files are not uploaded or saved.</p>
+<p class="small">The demo creates a temporary signing key that disappears when you close or reload this page. It does not verify the signer's identity and does not include the full app's camera or passkey confirmation. Its signature records are separate from the full app's records.</p>
+
+<div id="error" class="result bad" role="alert" hidden></div>
+
+<div class="grid">
+<section>
+<h2>1. Choose content and sign</h2>
+<label for="mode">Content type</label>
+<select id="mode"><option value="text">Text</option><option value="file">File</option></select>
+<div id="text-wrap">
+<label for="text">Text to sign or verify</label>
+<textarea id="text" spellcheck="false">Sample agreement
+The agreed amount is 100 dollars.</textarea>
+</div>
+<div id="file-wrap" hidden>
+<label for="file">File to sign or verify (up to 25 MiB)</label>
+<input id="file" type="file">
+<p id="file-info" class="small">No file selected.</p>
+</div>
+<p class="small">To check an edit yourself, sign first, then change the text or select another file and verify again.</p>
+<div class="actions">
+<button id="sign" class="primary">Sign content</button>
+<button id="verify" disabled>Verify current content</button>
+</div>
+<div id="result" class="result" role="status" aria-live="polite" hidden></div>
+</section>
+
+<section>
+<h2>2. Signature and tamper test</h2>
+<div id="unsigned">Sign text or a file to create a signature.</div>
+<div id="signed" hidden>
+<p id="signed-summary"></p>
+<label for="record">Signature record</label>
+<textarea id="record" readonly spellcheck="false" style="min-height:110px;font:12px/1.4 ui-monospace,monospace"></textarea>
+<div class="actions">
+<button id="tamper" class="primary">Test a tampered copy</button>
+<button id="restore">Restore signed content</button>
+<button id="download-record">Download signature record</button>
+</div>
+</div>
+<div id="tamper-result" class="result" role="status" aria-live="polite" hidden></div>
+<div id="tamper-details" hidden>
+<p id="tamper-description" class="small"></p>
+<pre id="tamper-preview"></pre>
+<button id="download-tampered">Download tampered copy</button>
+</div>
+</section>
+</div>
+
+<section class="full">
+<h2>3. Verify with a saved signature record</h2>
+<p class="small">Load a signature record previously downloaded from this demo. Then use “Verify current content” with the matching text or file. The key included in an imported record is not a verified identity.</p>
+<label for="record-file">Saved signature record (.json)</label>
+<input id="record-file" type="file" accept=".json,application/json">
+</section>
+
+<p><strong>Sold as-is</strong>, without warranty. Viorel Badescu, an individual, is the sole owner of Optimal Signature.</p>
+<noscript><p>This demo requires JavaScript and a browser that supports Web Crypto.</p></noscript>
+<footer>Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com — Created 2026-12-30</footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const MAX = 25 * 1024 * 1024;
+let keys = null;
+let selectedFile = null;
+let active = null;
+let tamperedCopy = null;
+let busy = false;
+
+function b64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(s);
+}
+function unb64(s) {
+  if (typeof s !== "string") throw new Error("Invalid signature record.");
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+function hex(buffer) {
+  return [...new Uint8Array(buffer)].map(n => n.toString(16).padStart(2,"0")).join("");
+}
+async function hash(data) {
+  return hex(await crypto.subtle.digest("SHA-256", data));
+}
+function payload(r) {
+  return enc.encode(JSON.stringify([r.format, r.name, r.signed_at, r.algorithm, r.sha256, r.public_key]));
+}
+function show(id, yes=true) { $(id).hidden = !yes; }
+function message(id, good, title, detail) {
+  const box = $(id);
+  box.className = "result " + (good ? "good" : "bad");
+  box.dataset.state = good ? "valid" : "invalid";
+  const strong = document.createElement("strong");
+  strong.textContent = title;
+  const p = document.createElement("p");
+  p.className = "small";
+  p.textContent = detail || "";
+  box.replaceChildren(strong, p);
+  show(id);
+}
+function clearError() { show("error", false); $("error").textContent = ""; }
+function sync() {
+  document.querySelectorAll("button,input,select,textarea").forEach(e => e.disabled = busy);
+  for (const id of ["verify","tamper","download-record"]) $(id).disabled = busy || !active;
+  $("restore").disabled = busy || !active || !active.original;
+}
+function run(id, fn) {
+  $(id).addEventListener(id.startsWith("record-file") ? "change" : "click", async () => {
+    if (busy) return;
+    busy = true;
+    clearError();
+    sync();
+    try {
+      if (!window.crypto || !crypto.subtle) throw new Error("This browser cannot use Web Crypto on this page. Open the demo over HTTPS in a current browser.");
+      await fn();
+    } catch (e) {
+      $("error").textContent = e.message || String(e);
+      show("error");
+    } finally {
+      busy = false;
+      sync();
+    }
+  });
+}
+async function readFile(file, limit=MAX) {
+  if (!file) throw new Error("Choose a file first.");
+  if (file.size > limit) throw new Error("The selected file is too large.");
+  return new Uint8Array(await file.arrayBuffer());
+}
+async function currentContent() {
+  if ($("mode").value === "text") {
+    const data = enc.encode($("text").value);
+    if (data.length > MAX) throw new Error("The text is too large.");
+    return {data, name:"text.txt", mode:"text"};
+  }
+  return {data:await readFile(selectedFile), name:selectedFile.name, mode:"file"};
+}
+function download(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], {type}));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function verify(data) {
+  if (!active) throw new Error("Sign content or load a signature record first.");
+  const r = active.record;
+  let valid = false;
+  const digest = await hash(data);
+  try {
+    const pub = await crypto.subtle.importKey("spki", unb64(r.public_key), {name:"ECDSA",namedCurve:"P-256"}, false, ["verify"]);
+    const signatureValid = await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"}, pub, unb64(r.signature), payload(r));
+    valid = signatureValid && digest === r.sha256;
+  } catch {
+    valid = false;
+  }
+  return {valid, digest};
+}
+function displayActive() {
+  $("record").value = JSON.stringify(active.record, null, 2);
+  $("signed-summary").textContent = "Signature record for " + active.record.name + " — ECDSA P-256 with SHA-256.";
+  show("unsigned", false);
+  show("signed");
+  show("tamper-result", false);
+  show("tamper-details", false);
+  tamperedCopy = null;
+}
+function changed() {
+  show("result", false);
+  clearError();
+}
+$("text").addEventListener("input", changed);
+$("mode").addEventListener("change", () => {
+  show("text-wrap", $("mode").value === "text");
+  show("file-wrap", $("mode").value === "file");
+  changed();
+});
+$("file").addEventListener("change", () => {
+  selectedFile = $("file").files[0] || null;
+  $("file-info").textContent = selectedFile ? selectedFile.name + " (" + selectedFile.size + " bytes)" : "No file selected.";
+  changed();
+});
+
+run("sign", async () => {
+  show("result", false);
+  const content = await currentContent();
+  if ($("mode").value === "text" && content.data.length === 0) throw new Error("Enter some text to sign.");
+  if (!keys) keys = await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"}, false, ["sign","verify"]);
+  const record = {
+    format:"optimal-signature-browser-demo-1",
+    name:content.name,
+    signed_at:new Date().toISOString(),
+    algorithm:"ECDSA-P256-SHA256",
+    sha256:await hash(content.data),
+    public_key:b64(await crypto.subtle.exportKey("spki", keys.publicKey))
+  };
+  record.signature = b64(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"}, keys.privateKey, payload(record)));
+  active = {record,original:content};
+  displayActive();
+  message("result", true, "Content signed", "SHA-256: " + record.sha256);
+});
+
+run("verify", async () => {
+  show("result", false);
+  const content = await currentContent();
+  const v = await verify(content.data);
+  if (v.valid) message("result", true, "Valid signature", "The current content matches the signed content. SHA-256: " + v.digest);
+  else message("result", false, "Verification failed", "The current content or the signature record does not match a valid signature. Current SHA-256: " + v.digest);
+});
+
+run("tamper", async () => {
+  if (!active.original) {
+    const content = await currentContent();
+    const v = await verify(content.data);
+    if (!v.valid) throw new Error("Select the original signed content before testing a tampered copy of an imported signature.");
+    active.original = content;
+  }
+  const original = active.original;
+  let copy;
+  let description;
+  let preview = "";
+  if (original.mode === "text" && original.data.length) {
+    const chars = Array.from(new TextDecoder().decode(original.data));
+    let index = chars.findIndex(c => /[0-9A-Za-z]/.test(c));
+    if (index < 0) index = 0;
+    const before = chars[index];
+    const after = before === "X" ? "Y" : "X";
+    chars[index] = after;
+    const altered = chars.join("");
+    copy = enc.encode(altered);
+    description = "Changed one character in a separate copy: “" + before + "” became “" + after + "”.";
+    preview = altered.slice(0, 2000);
+  } else if (original.data.length) {
+    copy = original.data.slice();
+    copy[0] ^= 1;
+    description = "Changed the first byte in a separate copy of the file.";
+  } else {
+    copy = new Uint8Array([88]);
+    description = "Added one byte to a separate copy of the empty file.";
+  }
+  const v = await verify(copy);
+  tamperedCopy = copy;
+  if (v.valid) message("tamper-result", true, "Tampered copy verified", "");
+  else message("tamper-result", false, "Tampered copy: verification failed", "The changed copy does not match the original signature.");
+  $("tamper-description").textContent = description + " The content in section 1 was left unchanged.";
+  $("tamper-preview").textContent = preview;
+  show("tamper-preview", original.mode === "text");
+  show("tamper-details");
+});
+
+run("restore", async () => {
+  const o = active.original;
+  $("mode").value = o.mode;
+  show("text-wrap", o.mode === "text");
+  show("file-wrap", o.mode === "file");
+  if (o.mode === "text") {
+    const decoder = new TextDecoder("utf-8", {ignoreBOM:true});
+    $("text").value = decoder.decode(o.data);
+  } else {
+    selectedFile = new File([o.data], o.name);
+    $("file").value = "";
+    $("file-info").textContent = o.name + " (" + o.data.length + " bytes, restored)";
+  }
+  const v = await verify((await currentContent()).data);
+  if (v.valid) message("result", true, "Valid signature", "The original content was restored and matches the signature. SHA-256: " + v.digest);
+  else message("result", false, "Verification failed", "The restored content does not match the signature.");
+});
+
+run("download-record", async () => {
+  download("optimal-signature-demo.sig.json", JSON.stringify(active.record,null,2) + "\n", "application/json");
+});
+
+run("download-tampered", async () => {
+  if (tamperedCopy) download("tampered-" + (active.original.name || "file"), tamperedCopy, "application/octet-stream");
+});
+
+run("record-file", async () => {
+  try {
+    const file = $("record-file").files[0];
+    const raw = await readFile(file, 128 * 1024);
+    const r = JSON.parse(new TextDecoder().decode(raw));
+    if (!r || r.format !== "optimal-signature-browser-demo-1" || r.algorithm !== "ECDSA-P256-SHA256" ||
+        !["name","signed_at","sha256","public_key","signature"].every(k => typeof r[k] === "string")) {
+      throw new Error("This is not an Optimal Signature browser demo signature record.");
+    }
+    active = {record:r,original:null};
+    displayActive();
+    show("result", false);
+    const content = await currentContent();
+    const v = await verify(content.data);
+    if (v.valid) {
+      active.original = content;
+      message("result", true, "Valid signature", "The current content matches the imported signature record. The signer's identity was not checked. SHA-256: " + v.digest);
+    } else {
+      message("result", false, "Verification failed", "The current content or the imported signature record does not match a valid signature.");
+    }
+  } finally {
+    $("record-file").value = "";
+  }
+});
+sync();
+</script>
+</body>
+</html>
+<!-- Viorel Badescu, (619) 717-3973, viorelbadescu@icloud.com — Created 2026-12-30 -->
